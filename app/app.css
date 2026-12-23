@@ -2,6 +2,7 @@
 --bg:light-dark(#fffaf3,#160a08);--alt:light-dark(#f8eddd,#22110d);--ink:light-dark(#2b1510,#f5e7da);--soft:light-dark(#6d4c41,#cdb3a3);
 --card:light-dark(#fff,#25130f);--line:light-dark(#dcc4a6,#4a2e27);--accent:light-dark(#a34e00,#f5a04a);
 --maroon:#5c0f12;--saffron:#e8821a;--gold:#e0b04a;--gold2:#f7d27a;--display:"Tiro Devanagari Hindi",Georgia,serif}
+@supports not (color:light-dark(#000,#fff)){:root{color-scheme:light;--bg:#fffaf3;--alt:#f8eddd;--ink:#2b1510;--soft:#6d4c41;--card:#fff;--line:#dcc4a6;--accent:#a34e00}}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:76px}

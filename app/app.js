@@ -269,6 +269,14 @@ function show(keep) {
   if (!keep) scrollTo(0, 0);
 }
 const fail = e => { errors = e; show(true); const x = document.querySelector('[aria-invalid=true]') || document.querySelector('.err'); x?.focus?.(); x?.scrollIntoView({ block: 'center' }); };
+/* The Android app's WebView can refuse the clipboard API, so fall back to a hidden text box. */
+const copyText = async s => {
+  try { return await navigator.clipboard.writeText(s); } catch { }
+  const x = document.createElement('textarea');
+  x.value = s; x.style.cssText = 'position:fixed;opacity:0'; document.body.append(x); x.select();
+  const ok = document.execCommand('copy'); x.remove();
+  if (!ok) throw new Error('copy refused');
+};
 function clearError(el) {
   const key = el.name === 'pooja' ? 'b-pooja' : /^k-[dmy]$/.test(el.id) ? 'k-d' : /^k-(h|mi|ap)$/.test(el.id) ? 'k-h' : el.id;
   if (!errors[key]) return;
@@ -289,7 +297,7 @@ const ACT = {
   people: (v, el) => { bk.people = +v; saveDraft(); press(el); },
   'to-details': () => okDate() ? go('booking-details') : fail({ 'b-date': 'eDate' }),
   'to-review': () => { const e = {}; if (!bk.name.trim()) e['b-name'] = 'eName'; if (!checkPhone(bk.phone)) e['b-phone'] = 'ePhone'; Object.keys(e).length ? fail(e) : go('booking-review'); },
-  copy: (v, el) => navigator.clipboard.writeText(bookingText(lastSent)).then(() => { el.textContent = t('copied'); }, () => { el.textContent = t('copyNo'); }),
+  copy: (v, el) => copyText(bookingText(lastSent)).then(() => { el.textContent = t('copied'); }, () => { el.textContent = t('copyNo'); }),
   place: v => { const c = cities[v]; kd.place = c.slice(0, 5); kd.placeText = c[0]; saveDraft(); $('k-place').value = c[0] + ', ' + c[1]; clearError($('k-place')); showPlaces(); },
   make: () => {
     const e = checkBirth();
