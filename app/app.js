@@ -16,11 +16,15 @@ const t = k => STR[k][i()];
 /* ---------- state ---------- */
 const emptyBooking = () => ({ pooja: null, date: '', slot: 0, name: '', phone: '', gotra: '', city: '', people: 0, depName: '', rel: '', died: '', more: '' });
 const emptyBirth = () => ({ name: '', d: '', m: '', y: '', h: '', mi: '', ap: '', place: null, placeText: '' });
+let pending = null;
 let bk = { ...emptyBooking(), ...store.get('ns-draft-booking', {}) };
 let kd = { ...emptyBirth(), ...store.get('ns-draft-birth', {}) };
 let bookings = store.get('ns-bookings', []), kundlis = store.get('ns-kundlis', []);
+const emptyConsult = () => ({ kundli: '', mode: 0, qs: [], own: '', date: '', slot: 0, name: '', phone: '' });
+let cn = { ...emptyConsult(), ...store.get('ns-draft-consult', {}) };
+let tab = 'sum', vargaPick = '1', login = { step: 'phone', phone: '', busy: false, err: '', sync: '' };
 let lastSent = null, removed = null, errors = {}, installEvent = null, canInstall = false;
-const saveDraft = () => { store.set('ns-draft-booking', bk); store.set('ns-draft-birth', kd); };
+const saveDraft = () => { store.set('ns-draft-booking', bk); store.set('ns-draft-birth', kd); store.set('ns-draft-consult', cn); };
 
 /* ---------- dates ---------- */
 const istToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: IST, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
@@ -31,6 +35,7 @@ const fmtDate = (iso, L = i()) => { const [y, m, d] = split(iso); return `${VARA
 const clock = (date, tz = IST) => date ? new Intl.DateTimeFormat('en-IN', { timeZone: tz, hour: 'numeric', minute: '2-digit', hour12: true }).format(date).toUpperCase() : '–';
 const shortDT = d => { const [, m, day] = split(isoIST(d)); return `${day} ${pick(MONTH[m - 1])}, ${clock(d)}`; };
 const monthYear = ms => { const d = new Date(ms); return `${pick(MONTH[d.getUTCMonth()])} ${d.getUTCFullYear()}`; };
+const dayMonthYear = ms => { const [y, m, d] = split(isoIST(new Date(ms))); return `${d} ${pick(MONTH[m - 1])} ${y}`; };
 const tithiName = (n, L = i()) => n === 14 ? TITHI[14][L] : n === 29 ? TITHI[15][L] : `${PAKSHA[n < 15 ? 0 : 1][L]} ${TITHI[n % 15][L]}`;
 
 const panCache = {};
@@ -57,6 +62,8 @@ const IC = {
   home: '<path d="M12 3l2.2 4H9.8zM6 9h12v2H6zM7 11v10M17 11v10M4 21h16M10 21v-5a2 2 0 0 1 4 0v5"/>',
   book: '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/>',
   kundli: '<path d="M4 4h16v16H4zM4 4l16 16M20 4L4 20M12 4l8 8-8 8-8-8z"/>',
+  guru: '<path d="M12 4a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM5 20c0-4 3-7 7-7s7 3 7 7zM12 1v1.5M9 13.5l3 3 3-3"/>',
+  user: '<path d="M12 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM4 21c0-4 3.5-6.5 8-6.5s8 2.5 8 6.5"/>',
   list: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>'
 };
 const icon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
@@ -74,7 +81,7 @@ function vHome() {
   const p = panchang(istToday()), a = amavasyas()[0];
   return `<section class="hero"><img src="img/gate.jpg" alt="${pick(['मंदिर का मुख्य द्वार', 'Main gate of the temple'])}">
     <div class="in"><h1>${t('brand')}</h1><p>${t('heroP')}</p>
-    <div class="two"><a class="btn" href="#booking">${icon('book')}${t('bBook')}</a><a class="btn gold" href="#kundli">${icon('kundli')}${t('bKundli')}</a></div></div></section>
+    <div class="two"><a class="btn" href="#booking">${icon('book')}${t('bBook')}</a><a class="btn gold" href="#kundli">${icon('kundli')}${t('bKundli')}</a></div><a class="btn line light full" href="#consult" style="margin-top:12px">${icon('guru')}${t('bConsult')}</a></div></section>
   <section class="band"><div class="pad"><h2>${t(a.mon ? 'somvati' : 'nextAma')}</h2><p>${fmtDate(a.iso)}</p><p class="small">${shortDT(a.start)} – ${shortDT(a.end)}</p>
     <button class="btn gold" data-act="book-date" data-v="${a.iso}">${t('bookThis')}</button></div></section>
   <section class="pad"><h2>${t('today')}</h2><p class="muted" style="margin-top:2px">${fmtDate(istToday())}</p>
@@ -127,18 +134,18 @@ const bookingRows = (b, L) => [
 /* Shastri ji always gets the message in Hindi. */
 const bookingText = b => `जय श्री नारायण शास्त्री जी 🙏\nनारायणी शिला मंदिर में पूजा बुक करनी है।\n\n*संदर्भ:* ${b.ref}\n${bookingRows(b, 0).map(([a, x]) => `*${a}:* ${x}`).join('\n')}\n\nकृपया तिथि, समय और दक्षिणा बता दें।`;
 function vReview() {
-  const head = 'NS-' + split(bk.date).slice(1).reverse().map(pad).join('') + '-';
-  if (!bk.ref?.startsWith(head)) { bk.ref = head + Math.random().toString(36).slice(2, 5).toUpperCase(); saveDraft(); }
+  makeRef(bk, 'NS');
+  pending = { ...bk, kind: 'pooja' };
   return `<section class="pad"><h1>${t('revH')}</h1>${sum(bookingRows(bk, i()))}<p class="note">${t('revP')}</p>
     <a class="btn wa full" id="send" target="_blank" rel="noopener" href="${esc(waLink(bookingText(bk)))}">${t('sendWa')}</a>
     <a class="btn line full" href="#booking-details">${t('edit')}</a></section>`;
 }
 function vSent() {
   const b = lastSent;
-  return `<section class="pad"><h1>${t('sentH')}</h1><p>${t('sentP')}</p>${sum([[t('ref'), b.ref], [t('pooja'), pick(POOJAS[b.pooja])], [t('date'), fmtDate(b.date)]])}
-    <a class="btn wa full" target="_blank" rel="noopener" href="${esc(waLink(bookingText(b)))}">${t('again')}</a>
+  return `<section class="pad"><h1>${t('sentH')}</h1><p>${t('sentP')}</p>${sum([[t('ref'), b.ref], ...rowsOf(b)])}
+    <a class="btn wa full" target="_blank" rel="noopener" href="${esc(waLink(textOf(b)))}">${t('again')}</a>
     <div class="row"><button class="btn line" data-act="copy" data-v="${b.ref}">${t('copy')}</button><a class="btn line" href="tel:+${PHONE}">${t('call')}</a></div>
-    <div class="row"><a class="btn line" href="#saved">${t('goList')}</a><a class="btn line" href="#booking">${t('another')}</a></div></section>`;
+    <div class="row"><a class="btn line" href="#saved">${t('goList')}</a><a class="btn line" href="#home">${t('tHome')}</a></div></section>`;
 }
 function checkPhone(s) {
   const raw = s.trim(), d = raw.replace(/\D/g, '');
@@ -167,7 +174,7 @@ function showPlaces() {
 }
 function vKundli() {
   const yr = +istToday().slice(0, 4);
-  return `<section class="pad"><div><h1>${t('kH')}</h1><p class="muted">${t('kP')}</p></div>
+  return `<section class="pad"><div><h1>${t('kH')}</h1><p class="muted">${t(Cloud.user() ? 'kPcloud' : 'kP')}</p></div>
     <fieldset>${field(kd, 'k-name', 'kName', 'maxlength="80"')}
     <div class="f"><span class="lab">${t('dob')}</span><div class="trio">${sel('k-d', 'day', range(1, 31).map(x => [x, x]), kd.d)}${sel('k-m', 'month', MONTH.map((m, k) => [k + 1, pick(m)]), kd.m)}${sel('k-y', 'year', range(yr, 1900).map(x => [x, x]), kd.y)}</div>${err('k-d')}</div>
     <div class="f"><span class="lab">${t('tob')}</span><div class="trio">${sel('k-h', 'hour', [12, ...range(1, 11)].map(x => [x, x]), kd.h)}${sel('k-ap', 'ampm', DAYPART.map((m, k) => [k, pick(m)]), kd.ap)}${sel('k-mi', 'minute', range(0, 59).map(x => [x, pad(x)]), kd.mi)}</div><span class="hint">${t('tobHint')}</span>${err('k-h')}</div>
@@ -209,38 +216,122 @@ function chartOf(k) {
 }
 const nakText = (p, L = i()) => `${NAKS[p.nak][L]}, ${STR.charan[L]} ${p.pada}`;
 const birthLine = (k, L = i()) => `${k.d} ${MONTH[k.m - 1][L]} ${k.y}, ${k.h}:${pad(k.mi)} ${['AM', 'PM'][k.ap]}`;
-function kundliText(k) {
-  const c = chartOf(k), moon = c.planets[1];
-  return `जय श्री नारायण शास्त्री जी 🙏\nकृपया इस कुंडली का विचार करें।\n\n*नाम:* ${k.name}\n*जन्म:* ${birthLine(k, 0)}\n*स्थान:* ${k.place[0]}, ${k.place[1]}\n*लग्न:* ${RASHI[c.lagna][0]}\n*चंद्र राशि:* ${RASHI[moon.sign][0]}\n*नक्षत्र:* ${nakText(moon, 0)}`;
-}
+const helpers = () => ({ t, pick, i, drawChart, facts, nakText, tithiName, clock, degree, monthYear, dayMonthYear, tz: kd.place[4] || IST });
+const chartHead = () => `<div><h1>${esc(kd.name)}</h1><p class="muted">${birthLine(kd)}<br>${esc(kd.place[0])}, ${esc(kd.place[1])}</p></div>`;
+const inApp = / NSApp\//.test(navigator.userAgent);
+const canPrint = inApp || !/claude/.test(location.hostname + document.referrer);
 function vChart() {
-  const c = chartOf(kd), [, moon] = c.planets, now = Date.now(), n = NAKS[moon.nak], tz = kd.place[4] || IST;
-  const maha = c.dasha.find(d => now >= d.start && now < d.end), antar = maha?.sub.find(s => now < s.end);
-  const g = id => pick(GRAHA[id]), edge = c.asc.deg < .5 || c.asc.deg > 29.5;
-  const mg = c.mangal, why = [mg.lagna && t('mL').replace('{n}', mg.houseLagna), mg.moon && t('mM').replace('{n}', mg.houseMoon)].filter(Boolean).join(t('and'));
-  return `<section class="pad"><div><h1>${esc(kd.name)}</h1><p class="muted">${birthLine(kd)}<br>${esc(kd.place[0])}, ${esc(kd.place[1])}</p></div>
-    ${facts([[t('lagna'), pick(RASHI[c.lagna])], [t('rashi'), pick(RASHI[moon.sign])], [t('nak'), nakText(moon)], [t('runs'), maha ? `${g(maha.lord)} / ${g(antar.lord)}` : '–']])}
-    ${edge ? `<p class="note">${t('edge')}</p>` : ''}
-    <div class="charts"><figure><figcaption>${t('d1')}</figcaption>${drawChart(c.lagna, c.planets.map(p => [p.id, p.sign, p.retro]), t('d1'))}</figure>
-      <figure><figcaption>${t('d9')}</figcaption>${drawChart(c.asc.nav, c.planets.map(p => [p.id, p.nav, p.retro]), t('d9'))}</figure></div>
-    <p class="muted small">${t('chartNote')}</p>
-    <div class="note"><h3>${t('ask')}</h3><p style="margin:4px 0 12px">${t('askP')}</p><a class="btn wa full" target="_blank" rel="noopener" href="${esc(waLink(kundliText(kd)))}">${t('sendWa')}</a></div></section>
-  <section class="pad"><h2>${t('grahas')}</h2><table><thead><tr><th>${t('graha')}</th><th>${t('sign')}</th><th>${t('nak')}</th><th>${t('house')}</th></tr></thead><tbody>
-    ${[c.asc, ...c.planets].map(p => `<tr><td><b>${g(p.id)}</b>${p.retro ? ` <small>${pick(['वक्री', 'Retrograde'])}</small>` : ''}</td><td>${pick(RASHI[p.sign]).split(' (')[0]}<small>${degree(p.deg)}</small></td><td>${pick(NAKS[p.nak])}<small>${t('charan')} ${p.pada}</small></td><td>${p.house}</td></tr>`).join('')}</tbody></table></section>
-  <section class="pad"><h2>${t('panch')}</h2>${facts([[t('tithi'), tithiName(c.tithi)], [t('vara'), pick(VARA[c.vara])], [t('yoga'), pick(YOGA[c.yoga])], [t('rlord'), g(RLORD[moon.sign])], [t('akshar'), n[4].split(' ')[moon.pada - 1]], [t('gana'), pick(GANA[n[2]])], [t('nadi'), pick(NADI[n[3]])], [t('sunrise'), clock(c.sunrise, tz)]])}</section>
-  <section class="pad"><h2>${t('mang')}</h2><p>${why ? t('mYes').replace('{x}', why) : t('mNo')}</p></section>
-  <section class="pad"><h2>${t('dashaH')}</h2><div>${c.dasha.map(d => `<details class="${d === maha ? 'now' : ''}" ${d === maha ? 'open' : ''}><summary><b>${g(d.lord)}</b><span>${monthYear(d.start)} – ${monthYear(d.end)}</span></summary><ul>${d.sub.filter(s => s.end > c.utc.getTime()).map(s => `<li class="${s === antar ? 'now' : ''}"><span>${g(d.lord)} / ${g(s.lord)}</span><span>${monthYear(s.end)} ${t('till')}</span></li>`).join('')}</ul></details>`).join('')}</div>
-    <p class="muted small">${t('method')}</p>
-    <div class="row"><a class="btn line" href="#kundli">${t('editK')}</a><button class="btn line" data-act="new-kundli">${t('newK')}</button></div></section>`;
+  return `<section class="pad" style="padding-bottom:0">${chartHead()}
+    <div class="tabs" role="tablist">${Object.keys(RT.tabs).map(k => `<button role="tab" data-act="tab" data-v="${k}" aria-selected="${k === tab}">${pick(RT.tabs[k])}</button>`).join('')}</div></section>
+    ${Report.tab(helpers(), chartOf(kd), tab, vargaPick)}
+  <section class="pad"><div class="note"><h3>${t('ask')}</h3><p style="margin:4px 0 12px">${t('askP')}</p><button class="btn full" data-act="ask-guru" data-v="">${icon('guru')}${t('bConsult')}</button></div>
+    <div class="row"><a class="btn line" href="#kundli-full">${pick(RT.full)}</a><a class="btn line" href="#kundli">${t('editK')}</a><button class="btn line" data-act="new-kundli">${t('newK')}</button></div></section>`;
+}
+function vFull() {
+  return `<section class="pad noprint"><div class="row">${canPrint ? `<button class="btn" data-act="print">${pick(RT.savePdf)}</button>` : ''}<a class="btn line" href="#kundli-chart">${pick(RT.backK)}</a></div></section>
+    <div class="report"><section class="pad"><p class="muted">${t('brand')}, ${pick(['हरिद्वार', 'Haridwar'])}</p>${chartHead()}</section>${Report.full(helpers(), chartOf(kd))}
+    <section class="pad"><p><b>${t('pandit')}</b><br>98374 36389 · narayanishila.com<br>${t('addr')}</p></section></div>`;
+}
+
+/* ---------- consultation with Guru ji ---------- */
+const cnKundli = b => kundlis.find(k => k.id === b.kundli) || null;
+const qText = (k, L = i()) => QUESTIONS.find(q => q.k === k).q[L];
+const chip = (act, v, on, label) => `<button data-act="${act}" data-v="${v}" aria-pressed="${on}">${label}</button>`;
+function vConsult() {
+  const ks = kundlis.slice(0, 8);
+  return `<section class="pad"><div><h1>${t('cH')}</h1><p class="lead">${t('pandit')}</p><p class="muted">${t('cP')}</p></div>
+    <div class="f"><span class="lab">${t('cK')}</span>${ks.length ? `<div class="chips">${ks.map((k, n) => chip('c-kundli', n, k.id === cn.kundli, `${esc(k.name)}<small>${birthLine(k)}</small>`)).join('')}</div>` : `<p class="hint">${t('cNoK')}</p>`}<a href="#kundli">${t('newK')}</a>${err('c-kundli')}</div>
+    <div class="f"><span class="lab">${t('cQ')}</span><div class="chips">${QUESTIONS.map(q => chip('c-q', q.k, cn.qs.includes(q.k), pick(q.q))).join('')}</div></div>
+    <div class="f"><label for="c-own">${t('cOwn')}</label><textarea id="c-own" maxlength="600" ${inv('c-own')}>${esc(cn.own)}</textarea>${err('c-own')}</div>
+    <div class="f"><span class="lab">${t('cMode')}</span><div class="chips">${MODES.map((m, k) => chip('c-mode', k, cn.mode === k, pick(m))).join('')}</div></div>
+    <div class="f"><label for="c-date">${t('cDate')}</label><input type="date" id="c-date" min="${istToday()}" value="${esc(cn.date)}" ${inv('c-date')}>${err('c-date')}</div>
+    <div class="f"><span class="lab">${t('time')}</span><div class="chips">${CSLOTS.map((m, k) => chip('c-slot', k, cn.slot === k, pick(m))).join('')}</div></div>
+    ${field(cn, 'c-name', 'name', 'autocomplete="name" maxlength="80"')}${field(cn, 'c-phone', 'phone', 'type="tel" inputmode="tel" autocomplete="tel" maxlength="20"')}
+    <button class="btn full" data-act="c-review">${t('review')}</button></section>`;
+}
+function consultRows(b, L) {
+  const qs = [...b.qs.map(k => qText(k, L)), ...(b.own.trim() ? [b.own.trim()] : [])];
+  return [[STR.cMode[L], MODES[b.mode][L]], [STR.date[L], fmtDate(b.date, L)], [STR.time[L], CSLOTS[b.slot][L]], [STR.name[L], b.name], [STR.phone[L], b.phone],
+    [STR.tKundli[L], b.birth ? `${b.birth.name}, ${birthLine(b.birth, L)}, ${b.birth.place[0]}` : ''], [STR.cQs[L], qs.map((q, n) => `${n + 1}. ${q}`).join('\n')]].filter(r => r[1]);
+}
+function consultText(b) {
+  let extra = '';
+  if (b.birth) { const c = chartOf(b.birth), m = c.planets[1]; extra = `\n*${STR.lagna[0]}:* ${RASHI[c.lagna][0]}, *${STR.rashi[0]}:* ${RASHI[m.sign][0]}, *${STR.nak[0]}:* ${nakText(m, 0)}`; }
+  return `जय श्री नारायण गुरु जी 🙏\nकुंडली पर परामर्श के लिए समय चाहिए।\n\n*संदर्भ:* ${b.ref}\n${consultRows(b, 0).map(([a, x]) => `*${a}:* ${x.includes('\n') || a === STR.cQs[0] ? '\n' : ''}${x}`).join('\n')}${extra}\n\nकृपया समय और दक्षिणा बता दें।`;
+}
+const textOf = b => b.kind === 'consult' ? consultText(b) : bookingText(b);
+const rowsOf = (b, L = i()) => b.kind === 'consult' ? consultRows(b, L) : bookingRows(b, L);
+const titleOf = b => b.kind === 'consult' ? t('cH') : pick(POOJAS[b.pooja]);
+function checkConsult() {
+  const e = {};
+  if (!cn.qs.length && !cn.own.trim()) e['c-own'] = 'eQ';
+  if (!/^\d{4}-\d\d-\d\d$/.test(cn.date) || cn.date < istToday()) e['c-date'] = 'eDate';
+  if (!cn.name.trim()) e['c-name'] = 'eName';
+  if (!checkPhone(cn.phone)) e['c-phone'] = 'ePhone';
+  return e;
+}
+function makeRef(o, letters) {
+  const head = letters + '-' + split(o.date).slice(1).reverse().map(pad).join('') + '-';
+  if (!o.ref?.startsWith(head)) { o.ref = head + Math.random().toString(36).slice(2, 5).toUpperCase(); saveDraft(); }
+}
+function vConsultReview() {
+  makeRef(cn, 'GP');
+  const k = cnKundli(cn), b = { ...cn, kind: 'consult', birth: k && { name: k.name, d: k.d, m: k.m, y: k.y, h: k.h, mi: k.mi, ap: k.ap, place: k.place } };
+  pending = b;
+  return `<section class="pad"><h1>${t('revH')}</h1>${sum(consultRows(b, i()))}<p class="note">${t('cRev')}</p>
+    <a class="btn wa full" id="send" target="_blank" rel="noopener" href="${esc(waLink(consultText(b)))}">${t('sendWa')}</a><a class="btn line full" href="#consult">${t('edit')}</a></section>`;
 }
 
 /* ---------- saved ---------- */
 function vSaved() {
   const undo = kind => removed?.kind === kind ? `<div class="note row" style="align-items:center"><span style="flex:1">${t('removed')}</span><button class="btn line" data-act="undo">${t('undo')}</button></div>` : '';
-  return `<section class="pad"><div><h1>${t('sH')}</h1><p class="muted">${t('sNote')}</p></div>
-    <div><h2>${t('sBook')}</h2>${undo('b')}${bookings.map((b, k) => `<div class="item"><div><h3>${pick(POOJAS[b.pooja])}</h3><p>${fmtDate(b.date)}<br><span class="muted">${t('ref')} ${esc(b.ref)} · ${esc(b.name)}</span></p></div><div class="row"><button class="btn line" data-act="open-b" data-v="${k}">${t('open')}</button><button class="btn line" data-act="del-b" data-v="${k}">${t('del')}</button></div></div>`).join('') || `<p class="muted">${t('sNoB')} <a href="#booking">${t('bBook')}</a></p>`}</div>
+  return `<section class="pad"><div><h1>${t('sH')}</h1><p class="muted">${t(Cloud.user() ? 'sNoteCloud' : 'sNote')}</p></div>${accountCard()}
+    <div><h2>${t('sBook')}</h2>${undo('b')}${bookings.map((b, k) => `<div class="item"><div><h3>${titleOf(b)}</h3><p>${fmtDate(b.date)}<br><span class="muted">${t('ref')} ${esc(b.ref)} · ${esc(b.name)}</span></p></div><div class="row"><button class="btn line" data-act="open-b" data-v="${k}">${t('open')}</button><button class="btn line" data-act="del-b" data-v="${k}">${t('del')}</button></div></div>`).join('') || `<p class="muted">${t('sNoB')} <a href="#booking">${t('bBook')}</a></p>`}</div>
     <div style="margin-top:30px"><h2>${t('sKun')}</h2>${undo('k')}${kundlis.map((x, k) => `<div class="item"><div><h3>${esc(x.name)}</h3><p>${birthLine(x)}<br><span class="muted">${esc(x.place[0])}, ${esc(x.place[1])}</span></p></div><div class="row"><button class="btn line" data-act="open-k" data-v="${k}">${t('open')}</button><button class="btn line" data-act="del-k" data-v="${k}">${t('del')}</button></div></div>`).join('') || `<p class="muted">${t('sNoK')} <a href="#kundli">${t('bKundli')}</a></p>`}</div></section>`;
 }
+
+/* ---------- account ---------- */
+function accountCard() {
+  if (!Cloud.enabled) return '';
+  const u = Cloud.user();
+  return `<div class="note"><h3>${u ? esc(u.phone) : t('aH')}</h3><p style="margin:4px 0 12px">${u ? t(login.sync === 'fail' ? 'aFail' : login.sync === 'busy' ? 'aBusy' : 'aOk') : t('aP')}</p><a class="btn ${u ? 'line' : ''} full" href="#account">${icon('user')}${t(u ? 'aManage' : 'aLogin')}</a></div>`;
+}
+function vAccount() {
+  const u = Cloud.user(), e = login.err ? `<p class="err" role="alert">${t(login.err)}</p>` : '', busy = login.busy ? 'disabled' : '';
+  if (u) return `<section class="pad"><div><h1>${t('aManage')}</h1><p class="lead">${esc(u.phone)}</p></div><p>${t(login.sync === 'fail' ? 'aFail' : login.sync === 'busy' ? 'aBusy' : 'aOk')}</p>${e}
+    <a class="btn full" href="#saved">${t('goList')}</a>
+    <div class="note"><p>${t(login.confirm === 'out' ? 'aOutLose' : 'aOutP')}</p><button class="btn line full" data-act="logout" style="margin-top:10px" ${busy}>${t(login.confirm === 'out' ? 'aOutAnyway' : 'aOut')}</button></div>
+    <div class="note"><p>${t(login.confirm === 'del' ? 'aDelSure' : 'aDelP')}</p><button class="btn line full" data-act="${login.confirm === 'del' ? 'delete-yes' : 'delete-ask'}" style="margin-top:10px" ${busy}>${t(login.confirm === 'del' ? 'aDelYes' : 'aDel')}</button></div></section>`;
+  if (login.step === 'code') return `<section class="pad"><div><h1>${t('aCodeH')}</h1><p class="muted">${t('aCodeP')} ${esc(login.phone)}</p></div>
+    <div class="f"><label for="l-code">${t('aCode')}</label><input id="l-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" class="otp">${e}</div>
+    <button class="btn full" data-act="verify" ${busy}>${t(login.busy ? 'aWait' : 'aVerify')}</button><button class="btn line full" data-act="login-back" ${busy}>${t('aOther')}</button></section>`;
+  return `<section class="pad"><div><h1>${t('aLogin')}</h1><p class="muted">${t('aP')}</p></div>
+    <div class="f"><label for="l-phone">${t('phone')}</label><input id="l-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" value="${esc(login.phone || bk.phone || cn.phone)}"><span class="hint">${t('aSms')}</span>${e}</div>
+    <button class="btn full" data-act="otp" ${busy}>${t(login.busy ? 'aWait' : 'aSend')}</button><p class="muted small">${t('aGuest')}</p></section>`;
+}
+const e164 = s => { const d = s.replace(/\D/g, ''); return s.trim().startsWith('+') ? '+' + d : '+91' + d.slice(-10); };
+const here = h => location.hash === '#' + h;
+const accountView = () => { if (here('account') || here('saved')) show(true); };
+/* Two-way sync of saved items. Local lists stay the working copy, so the app also works offline. */
+let syncing = null, syncAgain = false;
+function syncNow() {
+  if (!Cloud.user()) return Promise.resolve(false);
+  if (syncing) { syncAgain = true; return syncing; }
+  login.sync = 'busy'; accountView();
+  syncing = Cloud.sync([...bookings.map(b => ({ kind: 'booking', key: b.ref, data: b })), ...kundlis.map(k => ({ kind: 'kundli', key: k.id, data: k }))]).then(add => {
+    bookings = [...bookings, ...add.filter(x => x.kind === 'booking' && !bookings.some(b => b.ref === x.data.ref)).map(x => x.data)].sort((a, b) => (b.at || 0) - (a.at || 0));
+    kundlis = [...kundlis, ...add.filter(x => x.kind === 'kundli' && !kundlis.some(k => k.id === x.data.id)).map(x => x.data)];
+    store.set('ns-bookings', bookings); store.set('ns-kundlis', kundlis); login.sync = 'ok'; return true;
+  }, () => { login.sync = 'fail'; return false; }).then(ok => { syncing = null; accountView(); if (syncAgain) { syncAgain = false; return syncNow(); } return ok; });
+  return syncing;
+}
+const loginError = e => ({ 'auth/invalid-verification-code': 'eCode', 'auth/code-expired': 'eExpired', 'auth/invalid-phone-number': 'ePhone', 'auth/too-many-requests': 'eMany', 'auth/quota-exceeded': 'eMany', 'auth/network-request-failed': 'eNet', 'auth/requires-recent-login': 'eRecent' }[e?.code] || 'eLogin');
+async function accountStep(fn) {
+  login.busy = true; login.err = ''; accountView();
+  try { await fn(); } catch (e) { console.warn(e); login.err = loginError(e); }
+  login.busy = false; accountView();
+}
+function clearLocal() { bookings = []; kundlis = []; removed = null; bk = emptyBooking(); kd = emptyBirth(); cn = emptyConsult(); store.set('ns-bookings', []); store.set('ns-kundlis', []); saveDraft(); }
 
 /* ---------- routing ---------- */
 const okPooja = () => bk.pooja !== null, okDate = () => /^\d{4}-\d\d-\d\d$/.test(bk.date) && bk.date >= istToday();
@@ -250,7 +341,9 @@ const ROUTES = {
   'booking-details': ['booking', vDetails, () => !okPooja() ? 'booking' : okDate() || 'booking-date'],
   'booking-review': ['booking', vReview, () => !okPooja() ? 'booking' : !okDate() ? 'booking-date' : okDetails() ? true : 'booking-details'],
   'booking-sent': ['booking', vSent, () => !!lastSent || 'booking'],
-  kundli: ['kundli', vKundli], 'kundli-chart': ['kundli', vChart, () => !Object.keys(checkBirth()).length || 'kundli'], saved: ['saved', vSaved]
+  kundli: ['kundli', vKundli], 'kundli-chart': ['kundli', vChart, () => !Object.keys(checkBirth()).length || 'kundli'], 'kundli-full': ['kundli', vFull, () => !Object.keys(checkBirth()).length || 'kundli'],
+  consult: ['consult', vConsult], 'consult-review': ['consult', vConsultReview, () => !Object.keys(checkConsult()).length || 'consult'],
+  saved: ['saved', vSaved], account: ['saved', vAccount, () => Cloud.enabled || 'saved']
 };
 const go = h => { errors = {}; if (location.hash === '#' + h) show(); else location.hash = h; };
 function show(keep) {
@@ -263,9 +356,11 @@ function show(keep) {
   document.title = pick(['नारायणी शिला पूजा व कुंडली', 'Narayani Shila pooja and kundli']);
   $('brand').textContent = t('brand');
   for (const l of ['hi', 'en']) $('lang-' + l).setAttribute('aria-pressed', lang === l);
-  $('tabs').innerHTML = [['home', 'tHome', 'home'], ['booking', 'tBook', 'book'], ['kundli', 'tKundli', 'kundli'], ['saved', 'tSaved', 'list']].map(([r, s, ic]) => `<a href="#${r}" ${ROUTES[h][0] === r ? 'aria-current="page"' : ''}>${icon(ic)}${t(s)}</a>`).join('');
+  $('tabs').innerHTML = [['home', 'tHome', 'home'], ['booking', 'tBook', 'book'], ['kundli', 'tKundli', 'kundli'], ['consult', 'tConsult', 'guru'], ['saved', 'tSaved', 'list']].map(([r, s, ic]) => `<a href="#${r}" ${ROUTES[h][0] === r ? 'aria-current="page"' : ''}>${icon(ic)}${t(s)}</a>`).join('');
   $('main').innerHTML = ROUTES[h][1]();
   if (h === 'kundli') loadCities();
+  if (h !== 'account') login.confirm = login.err = '';
+  document.querySelector('.tabs [aria-selected=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   if (!keep) scrollTo(0, 0);
 }
 const fail = e => { errors = e; show(true); const x = document.querySelector('[aria-invalid=true]') || document.querySelector('.err'); x?.focus?.(); x?.scrollIntoView({ block: 'center' }); };
@@ -297,28 +392,58 @@ const ACT = {
   people: (v, el) => { bk.people = +v; saveDraft(); press(el); },
   'to-details': () => okDate() ? go('booking-details') : fail({ 'b-date': 'eDate' }),
   'to-review': () => { const e = {}; if (!bk.name.trim()) e['b-name'] = 'eName'; if (!checkPhone(bk.phone)) e['b-phone'] = 'ePhone'; Object.keys(e).length ? fail(e) : go('booking-review'); },
-  copy: (v, el) => copyText(bookingText(lastSent)).then(() => { el.textContent = t('copied'); }, () => { el.textContent = t('copyNo'); }),
+  copy: (v, el) => copyText(textOf(lastSent)).then(() => { el.textContent = t('copied'); }, () => { el.textContent = t('copyNo'); }),
   place: v => { const c = cities[v]; kd.place = c.slice(0, 5); kd.placeText = c[0]; saveDraft(); $('k-place').value = c[0] + ', ' + c[1]; clearError($('k-place')); showPlaces(); },
   make: () => {
     const e = checkBirth();
     if (Object.keys(e).length) return fail(e);
     const id = JSON.stringify([kd.name.trim(), birthOf(kd)]);
     kundlis = [{ ...kd, id }, ...kundlis.filter(x => x.id !== id)].slice(0, 50);
-    store.set('ns-kundlis', kundlis); go('kundli-chart');
+    store.set('ns-kundlis', kundlis); syncNow(); tab = 'sum'; go('kundli-chart');
   },
   'new-kundli': () => { kd = emptyBirth(); saveDraft(); go('kundli'); },
   'open-b': v => { lastSent = bookings[v]; go('booking-sent'); },
   'open-k': v => { const { id, ...k } = kundlis[v]; kd = { ...emptyBirth(), ...k }; saveDraft(); go('kundli-chart'); },
-  'del-b': v => { removed = { kind: 'b', at: +v, item: bookings.splice(v, 1)[0] }; store.set('ns-bookings', bookings); show(true); },
-  'del-k': v => { removed = { kind: 'k', at: +v, item: kundlis.splice(v, 1)[0] }; store.set('ns-kundlis', kundlis); show(true); },
-  undo: () => { const l = removed.kind === 'b' ? bookings : kundlis; l.splice(removed.at, 0, removed.item); store.set(removed.kind === 'b' ? 'ns-bookings' : 'ns-kundlis', l); removed = null; show(true); },
+  'del-b': v => { removed = { kind: 'b', at: +v, item: bookings.splice(v, 1)[0] }; store.set('ns-bookings', bookings); Cloud.forget(removed.item.ref, true); syncNow(); show(true); },
+  'del-k': v => { removed = { kind: 'k', at: +v, item: kundlis.splice(v, 1)[0] }; store.set('ns-kundlis', kundlis); Cloud.forget(removed.item.id, true); syncNow(); show(true); },
+  undo: () => { const l = removed.kind === 'b' ? bookings : kundlis; l.splice(removed.at, 0, removed.item); Cloud.forget(removed.item.ref || removed.item.id, false); syncNow(); store.set(removed.kind === 'b' ? 'ns-bookings' : 'ns-kundlis', l); removed = null; show(true); },
+  tab: v => { tab = v; show(true); const x = document.querySelector('.tabs'); if (x.getBoundingClientRect().top < 0) scrollTo(0, x.getBoundingClientRect().top + scrollY - 80); },
+  varga: v => { vargaPick = v; show(true); },
+  print: () => { if (inApp) location.href = 'nsapp:print'; else print(); },
+  'pitru-pooja': () => { bk.pooja = 6; saveDraft(); go('booking'); },
+  'ask-guru': v => { const id = JSON.stringify([kd.name.trim(), birthOf(kd)]); cn.kundli = kundlis.some(k => k.id === id) ? id : ''; if (v && !cn.qs.includes(v)) cn.qs.push(v); cn.name ||= kd.name; saveDraft(); go('consult'); },
+  'c-kundli': (v, el) => { const id = kundlis[v].id, on = cn.kundli !== id; cn.kundli = on ? id : ''; saveDraft(); el.parentElement.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', on && b === el)); },
+  'c-q': (v, el) => { const on = !cn.qs.includes(v); cn.qs = on ? [...cn.qs, v] : cn.qs.filter(x => x !== v); saveDraft(); el.setAttribute('aria-pressed', on); clearError($('c-own')); },
+  'c-mode': (v, el) => { cn.mode = +v; saveDraft(); press(el); },
+  'c-slot': (v, el) => { cn.slot = +v; saveDraft(); press(el); },
+  'c-review': () => { const e = checkConsult(); Object.keys(e).length ? fail(e) : go('consult-review'); },
+  otp: () => {
+    login.phone = $('l-phone').value;
+    if (!checkPhone(login.phone)) { login.err = 'ePhone'; return show(true); }
+    login.phone = e164(login.phone);
+    accountStep(async () => { await Cloud.send(login.phone, lang); login.step = 'code'; });
+  },
+  verify: () => {
+    const code = $('l-code').value.replace(/\D/g, '');
+    if (code.length !== 6) { login.err = 'eCode'; return show(true); }
+    accountStep(async () => { await Cloud.verify(code); login.step = 'phone'; syncNow(); });
+  },
+  'login-back': () => { login.step = 'phone'; login.err = ''; show(true); },
+  logout: () => accountStep(async () => {
+    if (login.confirm !== 'out' && !(await syncNow())) { login.confirm = 'out'; return; }
+    await Cloud.signOut(); clearLocal(); login.confirm = '';
+  }),
+  'delete-ask': () => { login.confirm = 'del'; show(true); },
+  'delete-yes': () => accountStep(async () => { await Cloud.deleteAccount(); clearLocal(); login.confirm = ''; }),
   install: () => { installEvent.prompt(); installEvent.userChoice.then(r => { installEvent = null; if (r.outcome === 'accepted') canInstall = false; show(true); }); }
 };
 
 $('main').addEventListener('click', e => {
   if (e.target.closest('#send')) {                 // let the link open WhatsApp, then move on
-    lastSent = { ...bk }; bookings = [lastSent, ...bookings.filter(b => b.ref !== bk.ref)]; store.set('ns-bookings', bookings);
-    bk = { ...emptyBooking(), name: bk.name, phone: bk.phone, gotra: bk.gotra, city: bk.city }; saveDraft();
+    lastSent = { ...pending, at: Date.now() }; bookings = [lastSent, ...bookings.filter(b => b.ref !== lastSent.ref)]; store.set('ns-bookings', bookings);
+    if (lastSent.kind === 'consult') cn = { ...emptyConsult(), name: cn.name, phone: cn.phone };
+    else bk = { ...emptyBooking(), name: bk.name, phone: bk.phone, gotra: bk.gotra, city: bk.city };
+    saveDraft(); syncNow();
     setTimeout(() => location.replace('#booking-sent'), 400);
     return;
   }
@@ -327,16 +452,19 @@ $('main').addEventListener('click', e => {
 });
 $('main').addEventListener('input', e => {
   const el = e.target;
+  if (el.id === 'l-phone') login.phone = el.value;
   clearError(el);
   if (el.name === 'pooja') bk.pooja = +el.value;
   else if (el.id === 'k-place') { kd.place = null; kd.placeText = el.value; showPlaces(); }
   else if (el.id === 'b-date') { bk.date = el.value; refreshDate(); }
-  else { const [p, k] = el.id.split('-'); (p === 'b' ? bk : kd)[k] = el.value; }
+  else { const [p, k] = el.id.split('-'); const o = { b: bk, k: kd, c: cn }[p]; if (o) o[k] = el.value; }
   saveDraft();
 });
 for (const l of ['hi', 'en']) $('lang-' + l).addEventListener('click', () => { lang = l; try { localStorage.setItem('nsm-lang', l); } catch { } show(true); });
 addEventListener('hashchange', () => { errors = {}; show(); });
 show();
+Cloud.start(() => { accountView(); syncNow(); });
+addEventListener('online', syncNow);
 
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; canInstall = true; if (!location.hash || location.hash === '#home') show(true); });

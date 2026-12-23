@@ -27,6 +27,11 @@
     return mod(asc - nutation(t) - ayanamsa(t), 360);
   }
 
+  function midheaven(t, lon) {
+    const ramc = (A.SiderealTime(t) * 15 + lon) * RAD, eps = A.e_tilt(t).tobl * RAD;
+    return mod(Math.atan2(Math.sin(ramc), Math.cos(ramc) * Math.cos(eps)) / RAD - nutation(t) - ayanamsa(t), 360);
+  }
+
   const nakOf = lon => { const n = Math.floor(lon / NAK); return { nak: n, pada: Math.floor((lon - n * NAK) / (NAK / 4)) + 1 }; };
   const elong = t => mod(tropical('Moon', t) - tropical('Sun', t), 360);
   const tithiOf = t => Math.floor(elong(t) / 12);            // 0..29, 14 = Purnima, 29 = Amavasya
@@ -76,7 +81,7 @@
     const wd = new Date(Date.UTC(b.y, b.m - 1, b.d)).getUTCDay();
     const from = s => mod(mars.sign - s, 12) + 1, M = [1, 4, 7, 8, 12];
     return {
-      utc: date, asc: place('Lagna', asc, false), lagna, planets,
+      utc: date, asc: place('Lagna', asc, false), mc: midheaven(t, b.lon), lagna, planets, moonAge: elong(t),
       tithi: tithiOf(t), yoga: Math.floor(mod(sun.lon + moon.lon, 360) / NAK),
       vara: day.rise && date < day.rise ? (wd + 6) % 7 : wd,   // the Hindu day starts at sunrise
       sunrise: day.rise, sunset: day.set,
@@ -104,6 +109,6 @@
     return out;
   }
 
-  const api = { chart, panchang, amavasyas, sidereal, ascendant, toUTC, HARIDWAR };
+  const api = { chart, panchang, amavasyas, sidereal, ascendant, midheaven, toUTC, HARIDWAR };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Kundli = api;
 })(typeof self !== 'undefined' ? self : globalThis);

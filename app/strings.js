@@ -1,7 +1,7 @@
 /* All wording: [Hindi, English]. */
 const STR = {
   brand: ['नारायणी शिला मंदिर', 'Narayani Shila Mandir'],
-  tHome: ['मुखपृष्ठ', 'Home'], tBook: ['पूजा बुकिंग', 'Book pooja'], tKundli: ['कुंडली', 'Kundli'], tSaved: ['मेरी सूची', 'My list'],
+  tHome: ['मुखपृष्ठ', 'Home'], tBook: ['पूजा', 'Pooja'], tKundli: ['कुंडली', 'Kundli'], tSaved: ['मेरी सूची', 'My list'], tConsult: ['परामर्श', 'Consult'], bConsult: ['गुरु जी से परामर्श लें', 'Consult Guru ji'],
   heroP: ['मायापुर, हरिद्वार। पूजा का अनुरोध भेजें और अपनी जन्म कुंडली बनाएँ।', 'Mayapur, Haridwar. Request a pooja and make your janam kundli.'],
   bBook: ['पूजा बुक करें', 'Book a pooja'], bKundli: ['कुंडली बनाएँ', 'Make a kundli'],
   nextAma: ['अगली अमावस्या', 'Next Amavasya'], somvati: ['सोमवती अमावस्या', 'Somvati Amavasya'], bookThis: ['इस दिन बुक करें', 'Book this day'],
@@ -51,10 +51,23 @@ const STR = {
   mNo: ['लग्न और चंद्र दोनों से मंगल 1, 4, 7, 8 या 12वें भाव में नहीं है, इसलिए मंगल दोष नहीं बनता।', 'Mars is not in the 1st, 4th, 7th, 8th or 12th house from the lagna or the Moon, so there is no Mangal dosha.'],
   mYes: ['मंगल {x} है, इसलिए मंगल दोष का विचार बनता है। दोष के परिहार भी होते हैं, इसलिए विवाह का निर्णय केवल इसी से न लें।', 'Mars is {x}, so Mangal dosha is indicated. Classical rules also list cancellations, so do not decide a marriage on this alone.'],
   mL: ['लग्न से भाव {n} में', 'in house {n} from the lagna'], mM: ['चंद्र से भाव {n} में', 'in house {n} from the Moon'], and: [' और ', ' and '],
-  ask: ['शास्त्री जी से कुंडली का विचार', 'Ask Shastri ji about this kundli'], askP: ['पितृ दोष और अन्य योगों का निर्णय पूरी कुंडली देखकर शास्त्री जी करेंगे। बटन से यह जन्म विवरण व्हाट्सऐप में लिखा हुआ खुलेगा।', 'Shastri ji judges Pitru dosh and other yogas from the whole chart. The button opens WhatsApp with these birth details written out.'],
+  ask: ['कुंडली पर गुरु जी से पूछें', 'Ask Guru ji about this kundli'], askP: ['मिलने या फ़ोन पर बात करने का समय माँगें और अपने प्रश्न भेजें।', 'Ask for a time to meet or talk by phone, and send your questions.'],
   method: ['लाहिड़ी अयनांश, मध्यम राहु और राशि-भाव पद्धति से गणना। अलग अयनांश वाले पंचांग से थोड़ा अंतर आ सकता है।', 'Calculated with the Lahiri ayanamsa, mean Rahu and whole-sign houses. Panchangs using another ayanamsa may differ slightly.'],
 
-  sH: ['मेरी सूची', 'My list'], sBook: ['पूजा के अनुरोध', 'Pooja requests'], sKun: ['कुंडलियाँ', 'Kundlis'],
+  cH: ['गुरु जी से परामर्श', 'Consultation with Guru ji'], cP: ['अपना प्रश्न और समय चुनें, अनुरोध व्हाट्सऐप पर जाएगा।', 'Choose your questions and a time. The request goes on WhatsApp.'],
+  cK: ['किसकी कुंडली पर', 'Whose kundli'], cNoK: ['पहले कुंडली बना लें तो जन्म विवरण अनुरोध के साथ चला जाएगा।', 'If you make a kundli first, the birth details go with the request.'], cQ: ['आपके प्रश्न', 'Your questions'], cQs: ['प्रश्न', 'Questions'], cOwn: ['अपना प्रश्न लिखें', 'Write your own question'],
+  cMode: ['मिलने का तरीका', 'How to meet'], cDate: ['किस दिन', 'Which day'], cRev: ['बटन दबाने पर व्हाट्सऐप में पूरा संदेश लिखा हुआ खुलेगा। वहाँ “भेजें” दबाएँ। मिलने का समय गुरु जी के उत्तर के बाद ही पक्का होगा।', 'The button opens WhatsApp with the message already written. Press Send there. The time is fixed only once Guru ji replies.'],
+  eQ: ['कम से कम एक प्रश्न चुनें या लिखें।', 'Choose or write at least one question.'],
+  kPcloud: ['कुंडली इस फ़ोन में और आपके खाते में सेव होती है।', 'Kundlis are saved on this phone and in your account.'], sNoteCloud: ['अनुरोध पक्का होने की सूचना गुरु जी व्हाट्सऐप या फ़ोन पर देंगे।', 'Guru ji confirms requests on WhatsApp or by phone.'],
+  aH: ['खाते में सुरक्षित रखें', 'Keep it in an account'], aP: ['मोबाइल नंबर से लॉगिन करें। कुंडलियाँ और अनुरोध नए फ़ोन पर भी मिल जाएँगे।', 'Log in with your mobile number to find your kundlis and requests on a new phone too.'], aLogin: ['लॉगिन करें', 'Log in'], aManage: ['मेरा खाता', 'My account'],
+  aOk: ['सूची आपके खाते में सुरक्षित है।', 'Your list is saved in your account.'], aBusy: ['खाते में सेव हो रहा है…', 'Saving to your account…'], aFail: ['अभी खाते में सेव नहीं हुआ। इंटरनेट आने पर फिर कोशिश होगी।', 'Not saved to your account yet. It will try again when you are online.'],
+  aSms: ['इस नंबर पर 6 अंकों का OTP आएगा।', 'A 6-digit OTP will be sent to this number.'], aSend: ['OTP भेजें', 'Send OTP'], aWait: ['रुकिए…', 'Please wait…'], aGuest: ['बिना लॉगिन के भी पूजा बुकिंग, कुंडली और परामर्श का उपयोग कर सकते हैं।', 'You can also book poojas, make kundlis and ask for a consultation without logging in.'],
+  aCodeH: ['OTP लिखें', 'Enter the OTP'], aCodeP: ['SMS भेजा गया है:', 'SMS sent to'], aCode: ['6 अंकों का OTP', '6-digit OTP'], aVerify: ['पुष्टि करें', 'Confirm'], aOther: ['नंबर बदलें या फिर भेजें', 'Change number or resend'],
+  aOutP: ['लॉगआउट करने पर इस फ़ोन से सूची हट जाएगी। खाते में सुरक्षित रहेगी।', 'Logging out removes the list from this phone. It stays in your account.'], aOut: ['लॉगआउट', 'Log out'], aOutLose: ['कुछ चीज़ें खाते में सेव नहीं हो पाईं। अभी लॉगआउट करने पर वे मिट जाएँगी।', 'Some items could not be saved to your account. Logging out now will erase them.'], aOutAnyway: ['फिर भी लॉगआउट करें', 'Log out anyway'],
+  aDelP: ['खाता हटाने पर उसमें रखी सब कुंडलियाँ और अनुरोध हमेशा के लिए मिट जाएँगे।', 'Deleting the account erases all kundlis and requests in it for good.'], aDel: ['खाता हटाएँ', 'Delete account'], aDelSure: ['क्या आप सच में खाता और उसका सारा डेटा मिटाना चाहते हैं?', 'Do you really want to erase the account and all its data?'], aDelYes: ['हाँ, हमेशा के लिए मिटाएँ', 'Yes, erase it for good'],
+  eCode: ['OTP सही नहीं है। SMS में आए 6 अंक लिखें।', 'That OTP is not right. Enter the 6 digits from the SMS.'], eExpired: ['OTP का समय समाप्त हो गया। नया OTP मँगाएँ।', 'The OTP has expired. Ask for a new one.'], eMany: ['बहुत बार कोशिश हुई। कुछ देर बाद फिर करें।', 'Too many attempts. Try again after some time.'], eNet: ['इंटरनेट नहीं है। जाँचकर फिर कोशिश करें।', 'No internet. Check and try again.'], eRecent: ['सुरक्षा के लिए लॉगआउट करके फिर लॉगिन करें, फिर खाता हटाएँ।', 'For safety, log out, log in again and then delete the account.'], eLogin: ['अभी लॉगिन नहीं हो सका। कुछ देर बाद फिर कोशिश करें।', 'Could not log in just now. Try again after some time.'],
+
+  sH: ['मेरी सूची', 'My list'], sBook: ['पूजा और परामर्श के अनुरोध', 'Pooja and consultation requests'], sKun: ['कुंडलियाँ', 'Kundlis'],
   sNoB: ['अभी कोई अनुरोध नहीं है।', 'No requests yet.'], sNoK: ['अभी कोई कुंडली नहीं है।', 'No kundlis yet.'],
   sNote: ['यह सूची केवल इसी फ़ोन में है। अनुरोध पक्का होने की सूचना शास्त्री जी व्हाट्सऐप या फ़ोन पर देंगे।', 'This list is only on this phone. Shastri ji confirms requests on WhatsApp or by phone.'],
   open: ['खोलें', 'Open'], del: ['हटाएँ', 'Remove'], undo: ['वापस लाएँ', 'Undo'], removed: ['हटा दिया', 'Removed']
@@ -73,6 +86,8 @@ const POOJAS = [
   ['पता नहीं, शास्त्री जी बताएँ', 'Not sure, ask Shastri ji', 'शास्त्री जी आपकी बात सुनकर उचित पूजा बताएँगे।', 'Shastri ji will suggest the right pooja for your situation.']
 ];
 const SLOTS = [['शास्त्री जी तय करें', 'Shastri ji decides'], ['प्रातः 6 से 9', '6 to 9 AM'], ['9 से 12', '9 AM to 12'], ['12 के बाद', 'After 12 noon']];
+const MODES = [['मंदिर में मिलकर', 'In person at the temple'], ['फ़ोन पर बात', 'By phone']];
+const CSLOTS = [['गुरु जी तय करें', 'Guru ji decides'], ['सुबह', 'Morning'], ['दोपहर', 'Afternoon'], ['शाम', 'Evening']];
 const PEOPLE = [['1-2', '1-2'], ['3-5', '3-5'], ['6-10', '6-10'], ['10 से अधिक', 'More than 10']];
 
 const RASHI = [['मेष', 'Aries (Mesha)'], ['वृषभ', 'Taurus (Vrishabha)'], ['मिथुन', 'Gemini (Mithuna)'], ['कर्क', 'Cancer (Karka)'], ['सिंह', 'Leo (Simha)'], ['कन्या', 'Virgo (Kanya)'], ['तुला', 'Libra (Tula)'], ['वृश्चिक', 'Scorpio (Vrishchika)'], ['धनु', 'Sagittarius (Dhanu)'], ['मकर', 'Capricorn (Makara)'], ['कुंभ', 'Aquarius (Kumbha)'], ['मीन', 'Pisces (Meena)']];

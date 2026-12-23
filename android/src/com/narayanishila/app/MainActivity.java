@@ -7,8 +7,11 @@ import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.print.PrintAttributes;
+import android.print.PrintManager;
 import android.view.View;
 import android.view.WindowInsets;
+import android.webkit.CookieManager;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -38,6 +41,8 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
+        s.setUserAgentString(s.getUserAgentString() + " NSApp/1");   // app.js looks for this to offer printing
+        CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);   // the login's reCAPTCHA check runs in a frame
         web.setWebViewClient(new Client());
 
         FrameLayout root = new FrameLayout(this);
@@ -77,12 +82,20 @@ public class MainActivity extends Activity {
         super.onDestroy();
     }
 
+    /** Opens Android's print screen, which can also save a PDF. */
+    private void printPage() {
+        PrintManager pm = (PrintManager) getSystemService(PRINT_SERVICE);
+        if (pm != null) pm.print("kundli", web.createPrintDocumentAdapter("kundli"),
+                new PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).build());
+    }
+
     private final class Client extends WebViewClient {
         @Override
         public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
             Uri u = r.getUrl();
-            if (HOST.equals(u.getHost())) return false;
+            if (!r.isForMainFrame() || HOST.equals(u.getHost())) return false;
             String scheme = u.getScheme();
+            if ("nsapp".equals(scheme)) printPage();
             if ("https".equals(scheme) || "tel".equals(scheme)) {
                 try {
                     startActivity(new Intent("tel".equals(scheme) ? Intent.ACTION_DIAL : Intent.ACTION_VIEW, u));
