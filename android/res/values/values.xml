@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">नारायणी शिला</string>
+    <string name="no_app">इसे खोलने वाला ऐप फ़ोन में नहीं मिला</string>
+    <color name="maroon">#5C0F12</color>
+    <style name="App" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">#E8821A</item>
+        <item name="android:windowBackground">@color/maroon</item>
+        <item name="android:statusBarColor">@color/maroon</item>
+        <item name="android:navigationBarColor">@color/maroon</item>
+    </style>
+</resources>
