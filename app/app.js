@@ -22,9 +22,14 @@ let kd = { ...emptyBirth(), ...store.get('ns-draft-birth', {}) };
 let bookings = store.get('ns-bookings', []), kundlis = store.get('ns-kundlis', []);
 const emptyConsult = () => ({ kundli: '', mode: 0, qs: [], own: '', date: '', slot: 0, name: '', phone: '' });
 let cn = { ...emptyConsult(), ...store.get('ns-draft-consult', {}) };
+const HWR = ['Haridwar', 'Uttarakhand', 29.94791, 78.16025, ''];
+let pn = { place: HWR, placeText: HWR[0], ...store.get('ns-place', {}) };                  // place for panchang, vrat and muhurat
+let ml = { boy: '', girl: '', ...store.get('ns-milan', {}) }, milanFor = '', milanErr = '';
+let panDate = '', vratYear = 0, vratFilter = 'big', muhKind = 'vivah', muhMonth = '', varshAge = null, goDate = '', listQuery = '', listAll = false;
+let ank = { d: '', m: '', y: '', name: '' }, ankShown = null;
 let tab = 'sum', vargaPick = '1', login = { step: 'phone', phone: '', busy: false, err: '', sync: '' };
 let lastSent = null, removed = null, errors = {}, installEvent = null, canInstall = false;
-const saveDraft = () => { store.set('ns-draft-booking', bk); store.set('ns-draft-birth', kd); store.set('ns-draft-consult', cn); };
+const saveDraft = () => { store.set('ns-draft-booking', bk); store.set('ns-draft-birth', kd); store.set('ns-draft-consult', cn); store.set('ns-place', pn); store.set('ns-milan', ml); };
 
 /* ---------- dates ---------- */
 const istToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: IST, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
@@ -86,7 +91,8 @@ function vHome() {
     <button class="btn gold" data-act="book-date" data-v="${a.iso}">${t('bookThis')}</button></div></section>
   <section class="pad"><h2>${t('today')}</h2><p class="muted" style="margin-top:2px">${fmtDate(istToday())}</p>
     ${facts([[t('tithi'), tithiName(p.tithi)], [t('nak'), pick(NAKS[p.nak])], [t('sunrise'), clock(p.sunrise)], [t('sunset'), clock(p.sunset)]])}
-    <p class="muted small">${t('atSunrise')}</p></section>
+    <p class="muted small">${t('atSunrise')}</p><a class="btn line full" href="#panchang">${pick(PT.tools.panchang)}: ${PT.tools.panchang[2 + i()]}</a></section>
+  <section class="pad" style="padding-top:8px"><h2>${pick(PT.toolsH)}</h2>${Pro.tools(proHelpers(), 'panchang')}</section>
   <section class="pad" style="padding-top:8px"><h2>${t('contact')}</h2><div><p class="lead">${t('pandit')}</p><p><b>98374 36389</b></p><p class="muted">${t('addr')}</p></div>
     <div class="row"><a class="btn" href="tel:+${PHONE}">${t('call')}</a><a class="btn wa" target="_blank" rel="noopener" href="${waLink('जय श्री नारायण शास्त्री जी, मुझे पूजा के बारे में जानकारी चाहिए।')}">${t('wa')}</a><a class="btn line" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=29.9425578,78.1517198">${t('map')}</a></div>
     ${canInstall ? `<div class="note"><h3>${t('install')}</h3>${installEvent ? `<button class="btn full" data-act="install" style="margin-top:10px">${t('install')}</button>` : `<p class="small">${t('installHow')}</p>`}</div>` : ''}
@@ -165,21 +171,23 @@ function findPlaces(q) {
   for (let k = 0; k < cities.length && hit.length < 60; k++) if (cities[k][6].includes(' ' + q)) hit.push(k);
   return hit.sort((a, b) => (cities[b][0].toLowerCase() === q) - (cities[a][0].toLowerCase() === q)).slice(0, 7);
 }
+const placeState = () => ($('p-place') ? pn : kd);
 function showPlaces() {
-  const box = $('places'); if (!box) return;
-  if (kd.place || kd.placeText.trim().length < 2) { box.innerHTML = ''; return; }
+  const box = $('places'), at = placeState(); if (!box) return;
+  if (at.place || at.placeText.trim().length < 2) { box.innerHTML = ''; return; }
   if (!cities) { box.innerHTML = citiesFailed === true ? `<p class="err" style="padding:10px 13px">${t('loadFail')}</p>` : ''; return; }
-  const f = findPlaces(kd.placeText);
+  const f = findPlaces(at.placeText);
   box.innerHTML = f.length ? f.map(k => `<button type="button" data-act="place" data-v="${k}">${esc(cities[k][0])} <small>${esc(cities[k][1])}</small></button>`).join('') : `<p style="padding:10px 13px">${t('noPlace')}</p>`;
 }
 function vKundli() {
   const yr = +istToday().slice(0, 4);
-  return `<section class="pad"><div><h1>${t('kH')}</h1><p class="muted">${t(Cloud.user() ? 'kPcloud' : 'kP')}</p></div>
+  return `<section class="pad"><div><h1>${t('kH')}</h1><p class="muted">${milanFor ? pick(PT[milanFor === 'boy' ? 'forBoy' : 'forGirl']) : t(Cloud.user() ? 'kPcloud' : 'kP')}</p></div>
     <fieldset>${field(kd, 'k-name', 'kName', 'maxlength="80"')}
     <div class="f"><span class="lab">${t('dob')}</span><div class="trio">${sel('k-d', 'day', range(1, 31).map(x => [x, x]), kd.d)}${sel('k-m', 'month', MONTH.map((m, k) => [k + 1, pick(m)]), kd.m)}${sel('k-y', 'year', range(yr, 1900).map(x => [x, x]), kd.y)}</div>${err('k-d')}</div>
     <div class="f"><span class="lab">${t('tob')}</span><div class="trio">${sel('k-h', 'hour', [12, ...range(1, 11)].map(x => [x, x]), kd.h)}${sel('k-ap', 'ampm', DAYPART.map((m, k) => [k, pick(m)]), kd.ap)}${sel('k-mi', 'minute', range(0, 59).map(x => [x, pad(x)]), kd.mi)}</div><span class="hint">${t('tobHint')}</span>${err('k-h')}</div>
     <div class="f"><label for="k-place">${t('pob')}</label><input id="k-place" autocomplete="off" maxlength="80" value="${esc(kd.place ? kd.place[0] + ', ' + kd.place[1] : kd.placeText)}" ${inv('k-place')}><div class="places" id="places"></div><span class="hint">${t('pobHint')}</span>${err('k-place')}</div>
-    </fieldset><button class="btn full" data-act="make">${t('make')}</button></section>`;
+    </fieldset><button class="btn full" data-act="make">${t('make')}</button></section>
+    ${milanFor ? '' : `<section class="pad" style="padding-top:8px"><h2>${pick(PT.toolsH)}</h2>${Pro.tools(proHelpers(), 'kundli')}</section>`}`;
 }
 const birthOf = k => ({ y: +k.y, m: +k.m, d: +k.d, h: (+k.h % 12) + 12 * +k.ap, mi: +k.mi, lat: k.place[2], lon: k.place[3], tz: k.place[4] || IST });
 function checkBirth() {
@@ -217,21 +225,39 @@ function chartOf(k) {
 const nakText = (p, L = i()) => `${NAKS[p.nak][L]}, ${STR.charan[L]} ${p.pada}`;
 const birthLine = (k, L = i()) => `${k.d} ${MONTH[k.m - 1][L]} ${k.y}, ${k.h}:${pad(k.mi)} ${['AM', 'PM'][k.ap]}`;
 const helpers = () => ({ t, pick, i, drawChart, facts, nakText, tithiName, clock, degree, monthYear, dayMonthYear, tz: kd.place[4] || IST });
+const ageNow = () => { const b = birthOf(kd), [y, m, d] = split(istToday()); return Math.max(0, Math.min(100, y - b.y - (m < b.m || (m === b.m && d < b.d) ? 1 : 0))); };
+/* Helpers for Pro pages that do not need a kundli, and for the ones that do. */
+const proHelpers = () => ({ t, pick, i, esc, sel, drawChart, facts, nakText, tithiName, clock, degree, monthYear, dayMonthYear, fmtDate, birthLine, canPrint, today: istToday() });
+const kundliHelpers = () => ({ ...proHelpers(), ...helpers(), b: birthOf(kd), age: varshAge ?? ageNow(), gdate: goDate || istToday() });
 const chartHead = () => `<div><h1>${esc(kd.name)}</h1><p class="muted">${birthLine(kd)}<br>${esc(kd.place[0])}, ${esc(kd.place[1])}</p></div>`;
 const inApp = / NSApp\//.test(navigator.userAgent);
 const canPrint = inApp || !/claude/.test(location.hostname + document.referrer);
 function vChart() {
   return `<section class="pad" style="padding-bottom:0">${chartHead()}
     <div class="tabs" role="tablist">${Object.keys(RT.tabs).map(k => `<button role="tab" data-act="tab" data-v="${k}" aria-selected="${k === tab}">${pick(RT.tabs[k])}</button>`).join('')}</div></section>
-    ${Report.tab(helpers(), chartOf(kd), tab, vargaPick)}
+    ${Pro.has(tab) ? Pro.tab(kundliHelpers(), chartOf(kd), tab) : Report.tab(helpers(), chartOf(kd), tab, vargaPick)}
+  <section class="pad"><h2>${pick(PT.partsH)}</h2><div class="tools three">${Object.keys(RT.tabs).map(k => `<button data-act="tab-top" data-v="${k}" ${k === tab ? 'aria-current="true"' : ''}><b>${pick(RT.tabs[k])}</b></button>`).join('')}</div></section>
   <section class="pad"><div class="note"><h3>${t('ask')}</h3><p style="margin:4px 0 12px">${t('askP')}</p><button class="btn full" data-act="ask-guru" data-v="">${icon('guru')}${t('bConsult')}</button></div>
     <div class="row"><a class="btn line" href="#kundli-full">${pick(RT.full)}</a><a class="btn line" href="#kundli">${t('editK')}</a><button class="btn line" data-act="new-kundli">${t('newK')}</button></div></section>`;
 }
 function vFull() {
   return `<section class="pad noprint"><div class="row">${canPrint ? `<button class="btn" data-act="print">${pick(RT.savePdf)}</button>` : ''}<a class="btn line" href="#kundli-chart">${pick(RT.backK)}</a></div></section>
-    <div class="report"><section class="pad"><p class="muted">${t('brand')}, ${pick(['हरिद्वार', 'Haridwar'])}</p>${chartHead()}</section>${Report.full(helpers(), chartOf(kd))}
+    <div class="report"><section class="pad"><p class="muted">${t('brand')}, ${pick(['हरिद्वार', 'Haridwar'])}</p>${chartHead()}</section>${Report.full(helpers(), chartOf(kd))}${Pro.full(kundliHelpers(), chartOf(kd))}
     <section class="pad"><p><b>${t('pandit')}</b><br>98374 36389 · narayanishila.com<br>${t('addr')}</p></section></div>`;
 }
+
+/* ---------- milan, panchang, vrat, muhurat, numerology ---------- */
+const placeOf = () => { const x = pn.place || HWR; return { lat: x[2], lon: x[3], tz: x[4] || IST }; };
+const milanPair = () => ['boy', 'girl'].map(w => kundlis.find(k => k.id === ml[w]));
+const vMilan = () => Pro.milan(proHelpers(), ml, kundlis, milanErr);
+function vMilanResult() { const [a, b] = milanPair(); return Pro.milanResult(proHelpers(), a, b, Kundli.chart(birthOf(a)), Kundli.chart(birthOf(b))); }
+const festCache = {};
+function festivals(y) { const p = placeOf(), key = y + JSON.stringify(p); return festCache[key] ??= Almanac.festivals(y, p); }
+const vPanchang = () => { const iso = panDate || istToday(); return Pro.panchang(proHelpers(), iso, pn, placeOf(), festivals(split(iso)[0])); };
+const vVrat = () => { const y = vratYear || split(istToday())[0]; return Pro.vrat(proHelpers(), y, vratFilter, placeOf(), festivals(y)); };
+const vMuhurat = () => Pro.muhurat(proHelpers(), muhKind, muhMonth || istToday().slice(0, 7), pn, placeOf());
+const vAnk = () => Pro.ank(proHelpers(), ankShown || ank);
+function askWith(text) { if (!cn.own.includes(text)) cn.own = (cn.own.trim() ? cn.own.trim() + '\n' : '') + text; saveDraft(); go('consult'); }
 
 /* ---------- consultation with Guru ji ---------- */
 const cnKundli = b => kundlis.find(k => k.id === b.kundli) || null;
@@ -283,11 +309,17 @@ function vConsultReview() {
 }
 
 /* ---------- saved ---------- */
+function kundliList() {
+  const q = listQuery.trim().toLowerCase(), hit = kundlis.map((x, k) => [x, k]).filter(([x]) => !q || x.name.toLowerCase().includes(q)), max = listAll ? hit.length : 25;
+  if (!kundlis.length) return `<p class="muted">${t('sNoK')} <a href="#kundli">${t('bKundli')}</a></p>`;
+  if (!hit.length) return `<p class="muted">${pick(PT.noHit)}</p>`;
+  return hit.slice(0, max).map(([x, k]) => `<div class="item"><div><h3>${esc(x.name)}</h3><p>${birthLine(x)}<br><span class="muted">${esc(x.place[0])}, ${esc(x.place[1])}</span></p></div><div class="row"><button class="btn line" data-act="open-k" data-v="${k}">${t('open')}</button><button class="btn line" data-act="del-k" data-v="${k}">${t('del')}</button></div></div>`).join('') + (hit.length > max ? `<button class="btn line full" data-act="list-all" style="margin-top:12px">${pick(PT.allShown)} (${hit.length - max})</button>` : '');
+}
 function vSaved() {
   const undo = kind => removed?.kind === kind ? `<div class="note row" style="align-items:center"><span style="flex:1">${t('removed')}</span><button class="btn line" data-act="undo">${t('undo')}</button></div>` : '';
   return `<section class="pad"><div><h1>${t('sH')}</h1><p class="muted">${t(Cloud.user() ? 'sNoteCloud' : 'sNote')}</p></div>${accountCard()}
     <div><h2>${t('sBook')}</h2>${undo('b')}${bookings.map((b, k) => `<div class="item"><div><h3>${titleOf(b)}</h3><p>${fmtDate(b.date)}<br><span class="muted">${t('ref')} ${esc(b.ref)} · ${esc(b.name)}</span></p></div><div class="row"><button class="btn line" data-act="open-b" data-v="${k}">${t('open')}</button><button class="btn line" data-act="del-b" data-v="${k}">${t('del')}</button></div></div>`).join('') || `<p class="muted">${t('sNoB')} <a href="#booking">${t('bBook')}</a></p>`}</div>
-    <div style="margin-top:30px"><h2>${t('sKun')}</h2>${undo('k')}${kundlis.map((x, k) => `<div class="item"><div><h3>${esc(x.name)}</h3><p>${birthLine(x)}<br><span class="muted">${esc(x.place[0])}, ${esc(x.place[1])}</span></p></div><div class="row"><button class="btn line" data-act="open-k" data-v="${k}">${t('open')}</button><button class="btn line" data-act="del-k" data-v="${k}">${t('del')}</button></div></div>`).join('') || `<p class="muted">${t('sNoK')} <a href="#kundli">${t('bKundli')}</a></p>`}</div></section>`;
+    <div style="margin-top:30px"><h2>${t('sKun')}</h2>${undo('k')}${kundlis.length > 5 ? `<div class="f"><input id="q-list" type="search" aria-label="${pick(PT.search)}" placeholder="${pick(PT.search)}" value="${esc(listQuery)}"></div>` : ''}<div id="klist">${kundliList()}</div></div></section>`;
 }
 
 /* ---------- account ---------- */
@@ -342,6 +374,8 @@ const ROUTES = {
   'booking-review': ['booking', vReview, () => !okPooja() ? 'booking' : !okDate() ? 'booking-date' : okDetails() ? true : 'booking-details'],
   'booking-sent': ['booking', vSent, () => !!lastSent || 'booking'],
   kundli: ['kundli', vKundli], 'kundli-chart': ['kundli', vChart, () => !Object.keys(checkBirth()).length || 'kundli'], 'kundli-full': ['kundli', vFull, () => !Object.keys(checkBirth()).length || 'kundli'],
+  milan: ['kundli', vMilan], 'milan-result': ['kundli', vMilanResult, () => milanPair().every(Boolean) && ml.boy !== ml.girl || 'milan'],
+  panchang: ['home', vPanchang], vrat: ['home', vVrat], muhurat: ['home', vMuhurat], ank: ['kundli', vAnk],
   consult: ['consult', vConsult], 'consult-review': ['consult', vConsultReview, () => !Object.keys(checkConsult()).length || 'consult'],
   saved: ['saved', vSaved], account: ['saved', vAccount, () => Cloud.enabled || 'saved']
 };
@@ -351,14 +385,22 @@ function show(keep) {
   if (!ROUTES[h]) h = 'home';
   const ok = ROUTES[h][2]?.() ?? true;
   if (ok !== true) { location.replace('#' + ok); return; }
-  if (h !== 'saved') removed = null;
+  if (h !== 'saved') { removed = null; listQuery = ''; listAll = false; }
+  if (h !== 'kundli') milanFor = '';
+  if (h !== 'milan') milanErr = '';
   document.documentElement.lang = lang;
   document.title = pick(['नारायणी शिला पूजा व कुंडली', 'Narayani Shila pooja and kundli']);
   $('brand').textContent = t('brand');
-  for (const l of ['hi', 'en']) $('lang-' + l).setAttribute('aria-pressed', lang === l);
+  /* Typed dates fire half-finished values on input, so these wait for change. */
+$('main').addEventListener('change', e => {
+  const v = e.target.value, ok = /^(19|20)\d\d-\d\d-\d\d$/.test(v);
+  if (e.target.id === 'v-date' && ok) { goDate = v; show(true); }
+  if (e.target.id === 'p-date' && ok && v > '1900-01-01' && v < '2099-12-31') { panDate = v; show(true); }
+});
+for (const l of ['hi', 'en']) $('lang-' + l).setAttribute('aria-pressed', lang === l);
   $('tabs').innerHTML = [['home', 'tHome', 'home'], ['booking', 'tBook', 'book'], ['kundli', 'tKundli', 'kundli'], ['consult', 'tConsult', 'guru'], ['saved', 'tSaved', 'list']].map(([r, s, ic]) => `<a href="#${r}" ${ROUTES[h][0] === r ? 'aria-current="page"' : ''}>${icon(ic)}${t(s)}</a>`).join('');
   $('main').innerHTML = ROUTES[h][1]();
-  if (h === 'kundli') loadCities();
+  if (h === 'kundli' || $('p-place')) loadCities();
   if (h !== 'account') login.confirm = login.err = '';
   document.querySelector('.tabs [aria-selected=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   if (!keep) scrollTo(0, 0);
@@ -384,6 +426,7 @@ function refreshDate() {
   $('ama').innerHTML = amaChips();
 }
 
+const openChart = first => { tab = first; varshAge = null; goDate = ''; go('kundli-chart'); };
 const ACT = {
   'book-date': v => { bk.date = v; saveDraft(); go('booking'); },
   'to-date': () => okPooja() ? go('booking-date') : fail({ 'b-pooja': 'ePooja' }),
@@ -393,21 +436,41 @@ const ACT = {
   'to-details': () => okDate() ? go('booking-details') : fail({ 'b-date': 'eDate' }),
   'to-review': () => { const e = {}; if (!bk.name.trim()) e['b-name'] = 'eName'; if (!checkPhone(bk.phone)) e['b-phone'] = 'ePhone'; Object.keys(e).length ? fail(e) : go('booking-review'); },
   copy: (v, el) => copyText(textOf(lastSent)).then(() => { el.textContent = t('copied'); }, () => { el.textContent = t('copyNo'); }),
-  place: v => { const c = cities[v]; kd.place = c.slice(0, 5); kd.placeText = c[0]; saveDraft(); $('k-place').value = c[0] + ', ' + c[1]; clearError($('k-place')); showPlaces(); },
+  place: v => {
+    const c = cities[v], at = placeState(); at.place = c.slice(0, 5); at.placeText = c[0]; saveDraft();
+    if (at === pn) return show(true);
+    $('k-place').value = c[0] + ', ' + c[1]; clearError($('k-place')); showPlaces();
+  },
   make: () => {
     const e = checkBirth();
     if (Object.keys(e).length) return fail(e);
     const id = JSON.stringify([kd.name.trim(), birthOf(kd)]);
-    kundlis = [{ ...kd, id }, ...kundlis.filter(x => x.id !== id)].slice(0, 50);
-    store.set('ns-kundlis', kundlis); syncNow(); tab = 'sum'; go('kundli-chart');
+    kundlis = [{ ...kd, id }, ...kundlis.filter(x => x.id !== id)].slice(0, 1000);
+    store.set('ns-kundlis', kundlis); syncNow();
+    if (milanFor) { ml[milanFor] = id; kd = emptyBirth(); saveDraft(); return go('milan'); }
+    openChart('sum');
   },
   'new-kundli': () => { kd = emptyBirth(); saveDraft(); go('kundli'); },
   'open-b': v => { lastSent = bookings[v]; go('booking-sent'); },
-  'open-k': v => { const { id, ...k } = kundlis[v]; kd = { ...emptyBirth(), ...k }; saveDraft(); go('kundli-chart'); },
+  'open-k': v => { const { id, ...k } = kundlis[v]; kd = { ...emptyBirth(), ...k }; saveDraft(); openChart('sum'); },
   'del-b': v => { removed = { kind: 'b', at: +v, item: bookings.splice(v, 1)[0] }; store.set('ns-bookings', bookings); Cloud.forget(removed.item.ref, true); syncNow(); show(true); },
   'del-k': v => { removed = { kind: 'k', at: +v, item: kundlis.splice(v, 1)[0] }; store.set('ns-kundlis', kundlis); Cloud.forget(removed.item.id, true); syncNow(); show(true); },
   undo: () => { const l = removed.kind === 'b' ? bookings : kundlis; l.splice(removed.at, 0, removed.item); Cloud.forget(removed.item.ref || removed.item.id, false); syncNow(); store.set(removed.kind === 'b' ? 'ns-bookings' : 'ns-kundlis', l); removed = null; show(true); },
   tab: v => { tab = v; show(true); const x = document.querySelector('.tabs'); if (x.getBoundingClientRect().top < 0) scrollTo(0, x.getBoundingClientRect().top + scrollY - 80); },
+  'tab-top': v => { tab = v; show(true); scrollTo(0, document.querySelector('.tabs').getBoundingClientRect().top + scrollY - 80); },
+  prashna: () => {                                 // a chart for this minute, not saved in the list
+    const [y, m, d] = split(istToday()), [hh, mi] = new Intl.DateTimeFormat('en-GB', { timeZone: IST, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date()).split(':').map(Number);
+    kd = { name: pick(PT.prashnaName), y, m, d, h: hh % 12 || 12, mi, ap: hh < 12 ? 0 : 1, place: HWR, placeText: HWR[0] }; saveDraft(); openChart('kp');
+  },
+  'milan-new': v => { kd = emptyBirth(); milanFor = v; saveDraft(); go('kundli'); },
+  'milan-show': () => { milanErr = !milanPair().every(Boolean) ? 'mPick' : ml.boy === ml.girl ? 'mSame' : ''; milanErr ? show(true) : go('milan-result'); },
+  'milan-ask': v => { const [a, b] = milanPair(); cn.kundli = a.id; askWith(pick(PT.milanAsk).replace('{b}', `${a.name} (${birthLine(a)}, ${a.place[0]})`).replace('{g}', `${b.name} (${birthLine(b)}, ${b.place[0]})`).replace('{n}', v)); },
+  'p-step': v => { panDate = Almanac.addDays(panDate || istToday(), +v); show(true); },
+  'vrat-f': v => { vratFilter = v; show(true); },
+  'muh-k': v => { muhKind = v; show(true); },
+  'muh-ask': v => { const [iso, tx] = v.split('|'); if (iso >= istToday()) cn.date = istToday(); askWith(pick(PT.muhText).replace('{k}', pick(PT.kinds[muhKind])).replace('{d}', fmtDate(iso)).replace('{t}', tx)); },
+  ank: () => { ankShown = { ...ank }; show(true); $('ank-out')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
+  'list-all': () => { listAll = true; $('klist').innerHTML = kundliList(); },
   varga: v => { vargaPick = v; show(true); },
   print: () => { if (inApp) location.href = 'nsapp:print'; else print(); },
   'pitru-pooja': () => { bk.pooja = 6; saveDraft(); go('booking'); },
@@ -455,9 +518,14 @@ $('main').addEventListener('input', e => {
   if (el.id === 'l-phone') login.phone = el.value;
   clearError(el);
   if (el.name === 'pooja') bk.pooja = +el.value;
-  else if (el.id === 'k-place') { kd.place = null; kd.placeText = el.value; showPlaces(); }
+  else if (el.id === 'k-place' || el.id === 'p-place') { const at = placeState(); at.place = null; at.placeText = el.value; showPlaces(); }
+  else if (el.id === 'q-list') { listQuery = el.value; $('klist').innerHTML = kundliList(); }
+  else if (/^m-(boy|girl)$/.test(el.id)) ml[el.id.slice(2)] = kundlis[el.value]?.id || '';
+  else if (el.id === 'v-year') { varshAge = +el.value; show(true); }
+  else if (el.id === 'v-fyear') { vratYear = +el.value; show(true); }
+  else if (el.id === 'v-month') { muhMonth = el.value; show(true); }
   else if (el.id === 'b-date') { bk.date = el.value; refreshDate(); }
-  else { const [p, k] = el.id.split('-'); const o = { b: bk, k: kd, c: cn }[p]; if (o) o[k] = el.value; }
+  else { const [p, k] = el.id.split('-'); const o = { b: bk, k: kd, c: cn, n: ank }[p]; if (o) o[k] = el.value; }
   saveDraft();
 });
 for (const l of ['hi', 'en']) $('lang-' + l).addEventListener('click', () => { lang = l; try { localStorage.setItem('nsm-lang', l); } catch { } show(true); });

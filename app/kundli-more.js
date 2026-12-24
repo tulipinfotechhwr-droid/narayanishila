@@ -203,6 +203,6 @@
       sadesati: saturnRuns(path, moon.sign, [12, 1, 2], birth), dhaiya4: saturnRuns(path, moon.sign, [4], birth), dhaiya8: saturnRuns(path, moon.sign, [8], birth) };
   }
 
-  const api = { report, varga, VARGAS: Object.keys(VARGA).map(Number), SIGN_LORD, SEVEN, pratyantar, ashtakavarga, chalit, dignity };
+  const api = { report, varga, VARGAS: Object.keys(VARGA).map(Number), SIGN_LORD, SEVEN, pratyantar, ashtakavarga, chalit, dignity, OWN, FRIEND, ENEMY, AV, NAK_LORDS, YEARS, subLord };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.KundliMore = api;
 })(typeof self !== 'undefined' ? self : globalThis);

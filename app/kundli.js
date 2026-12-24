@@ -66,8 +66,11 @@
   }
 
   const BODIES = ['Sun', 'Moon', 'Mars', 'Mercury', 'Jupiter', 'Venus', 'Saturn', 'Rahu'];
-  function chart(b) {                                          // {y,m,d,h,mi,lat,lon,tz}
-    const date = toUTC(b.y, b.m, b.d, b.h, b.mi, b.tz), t = A.MakeTime(date), later = t.AddDays(0.02);
+  /* Calendar date in a time zone. */
+  const localDate = (date, tz) => new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(date).split('-').map(Number);
+  function chart(b) {                                          // {y,m,d,h,mi,lat,lon,tz} or {utc,lat,lon,tz}
+    if (b.utc) { const [y, m, d] = localDate(b.utc, b.tz); b = { ...b, y, m, d }; }
+    const date = b.utc || toUTC(b.y, b.m, b.d, b.h, b.mi, b.tz), t = A.MakeTime(date), later = t.AddDays(0.02);
     const asc = ascendant(t, b.lat, b.lon), lagna = Math.floor(asc / 30);
     const place = (id, lon, retro) => ({ id, lon, retro, sign: Math.floor(lon / 30), deg: lon % 30, house: mod(Math.floor(lon / 30) - lagna, 12) + 1, nav: Math.floor(lon * 9 / 30) % 12, ...nakOf(lon) });
     const planets = BODIES.map(id => {
@@ -109,6 +112,6 @@
     return out;
   }
 
-  const api = { chart, panchang, amavasyas, sidereal, ascendant, midheaven, toUTC, HARIDWAR };
+  const api = { chart, panchang, amavasyas, sidereal, tropical, ayanamsa, nutation, nakOf, riseSet, localDate, ascendant, midheaven, toUTC, HARIDWAR };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Kundli = api;
 })(typeof self !== 'undefined' ? self : globalThis);

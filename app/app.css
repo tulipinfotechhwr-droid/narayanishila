@@ -136,7 +136,19 @@ ul.dots{list-style:disc;margin:0;padding:0 0 0 20px}details .dots li{display:lis
 .qa summary{min-height:58px}.qa summary b{font:400 20px/1.35 var(--display);padding-left:22px;text-indent:-22px}.qa summary b::before{text-indent:0}
 .qa .ans{padding:0 0 18px 22px}.qa .ans>*+*{margin-top:10px}.qa .row .btn{min-height:48px;font-size:16px}
 .otp{font-size:24px;letter-spacing:.3em;text-align:center}
-.f.light{color:#fff}
+.tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.tools a,.tools button{display:grid;align-content:center;gap:3px;min-height:76px;padding:11px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);text-align:left;text-decoration:none}
+.tools b{font:400 20px/1.25 var(--display)}.tools small{color:var(--soft);font-size:15px;line-height:1.35}
+.tools.three{grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}.tools.three button{min-height:50px;padding:6px 10px;text-align:center}.tools.three b{font-size:17px}
+.tools [aria-current]{border-color:var(--saffron);background:var(--alt)}
+.score{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}.score b{font:400 64px/1 var(--display);color:var(--accent)}.score span{font-size:20px}
+.score progress{flex:1 0 100%;height:12px;appearance:none;border:0;border-radius:6px;overflow:hidden;background:var(--line)}.score progress::-webkit-progress-bar{background:var(--line)}.score progress::-webkit-progress-value{background:var(--saffron)}.score progress::-moz-progress-bar{background:var(--saffron)}
+.q2{color:light-dark(#1d6b33,#8fd6a0);font-weight:600}.q1{color:var(--soft)}.q0{color:light-dark(#a80f0f,#ff9d8f)}
+.runs dd{line-height:1.7}.runs small{font-size:15px;font-weight:400}
+.mon{margin:22px 0 4px}
+.fest{display:grid;grid-template-columns:38px 1fr auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.fest>b{font:400 24px/1 var(--display);color:var(--accent);text-align:right}.fest span{font-weight:600;line-height:1.35}.fest small{display:block;font-weight:400;font-size:15px;color:var(--soft)}.fest .btn{min-height:44px;font-size:15px;padding:4px 12px}
+.fest.gone{opacity:.62}
 @media(max-width:370px){nav a{font-size:13px}}
 @media print{
  :root,:root[data-theme]{color-scheme:light}
